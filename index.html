@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沪深300双均线回测 · 菲尔的量化模拟盘</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f6f8; color: #1f2937; line-height: 1.7; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 64px; }
+  header { background: linear-gradient(135deg, #0f2a43, #14532d); color: #fff; border-radius: 16px; padding: 28px 24px; margin-bottom: 20px; }
+  header h1 { font-size: 24px; line-height: 1.4; margin-bottom: 6px; }
+  header p { color: #d1e7dd; font-size: 14px; }
+  .meta { font-size: 13px; color: #6b7280; margin: 0 0 18px; }
+  .meta b { color: #374151; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card .label { font-size: 13px; color: #6b7280; }
+  .card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  .card .sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+  .neg { color: #dc2626; } .pos { color: #059669; } .dim { color: #374151; }
+  section { background: #fff; border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  h2 { font-size: 18px; margin-bottom: 10px; }
+  h2 .no { display: inline-block; background: #0f2a43; color: #fff; font-size: 13px; border-radius: 999px; padding: 1px 9px; margin-right: 6px; vertical-align: 2px; }
+  p { margin-bottom: 10px; font-size: 15px; }
+  img { width: 100%; border-radius: 8px; border: 1px solid #e5e7eb; margin: 6px 0 4px; }
+  .cap { font-size: 13px; color: #6b7280; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 4px; }
+  th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+  th { color: #6b7280; font-weight: 600; }
+  td.num, th.num { text-align: right; }
+  tr.best td { background: #fef3c7; font-weight: 700; }
+  .lesson { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; }
+  .lesson h2 { color: #92400e; }
+  .lesson li { margin: 6px 0 6px 20px; font-size: 15px; }
+  .steps li { margin: 6px 0 6px 20px; font-size: 15px; }
+  .steps li.done { color: #6b7280; }
+  .steps li.done::marker { content: "✓ "; color: #059669; }
+  a { color: #0369a1; }
+  footer { font-size: 13px; color: #6b7280; text-align: center; margin-top: 24px; }
+  .tag { display: inline-block; font-size: 12px; background: #e0f2fe; color: #0369a1; border-radius: 999px; padding: 2px 10px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>沪深300双均线回测</h1>
+  <p>菲尔的量化模拟盘 · 起步六步已走完 · 模拟练手，不构成投资建议</p>
+</header>
+
+<p class="meta">标的 <b>沪深300指数</b> · 区间 <b>2023-01-03 → 2026-12-28</b> · <b>966 个交易日</b> · 数据 <b>AkShare</b> · 策略 <b>双均线 MA5 / MA20</b>（金叉买入、死叉卖出，信号隔日执行，杜绝前视偏差）</p>
+
+<div class="cards">
+  <div class="card"><div class="label">策略总收益</div><div class="value neg">-8.9%</div><div class="sub">双均线 MA5/MA20</div></div>
+  <div class="card"><div class="label">买入持有</div><div class="value pos">+0.3%</div><div class="sub">同期指数本身</div></div>
+  <div class="card"><div class="label">最大回撤</div><div class="value neg">-19.4%</div><div class="sub">策略最深的一次下跌</div></div>
+  <div class="card"><div class="label">交易次数 / 胜率</div><div class="value dim">35 次 / 34%</div><div class="sub">平均每笔 -0.15%</div></div>
+  <div class="card"><div class="label">扣费后收益</div><div class="value neg">-10.4%</div><div class="sub">手续费吃掉 1.6%（70 次调仓）</div></div>
+</div>
+
+<section>
+  <h2><span class="no">1</span>行情长什么样</h2>
+  <p>三年里指数先跌后涨再回落，2025 年下半年那波趋势最猛。双均线策略天生吃趋势、怕震荡——这张图就是它为什么三年跑输指数的背景。</p>
+  <img src="hs300.png" alt="沪深300收盘价走势">
+  <p class="cap">沪深300收盘价（2023 年以来），2026-12-28 收于 4427.22 点。</p>
+</section>
+
+<section>
+  <h2><span class="no">2</span>策略 vs 买入持有</h2>
+  <p>蓝线是策略净值，橙线是买入持有。策略大部分时间趴在买入持有下面，只在 2025 年下半年的趋势市里追上来过一阵，最后还是没跑赢。结论很直接：<b>这套规则在这三年里不赚钱</b>。</p>
+  <img src="equity.png" alt="策略与买入持有净值曲线">
+  <p class="cap">净值曲线（从 1 开始）。策略终值 0.91，买入持有终值 1.00。</p>
+</section>
+
+<section>
+  <h2><span class="no">3</span>换参数试试？过拟合演示</h2>
+  <p>同一套规则，只换均线窗口，结果天差地别。MA10/MA20 的 +9.1% 在一堆负数里格外显眼——这就是过拟合的经典长相：<b>参数是挑出来的，不是找出来的</b>。</p>
+  <table>
+    <tr><th>参数组合</th><th class="num">总收益</th></tr>
+    <tr><td>MA5 / MA10</td><td class="num neg">-12.4%</td></tr>
+    <tr><td>MA5 / MA20</td><td class="num neg">-8.9%</td></tr>
+    <tr class="best"><td>MA10 / MA20 ★</td><td class="num pos">+9.1%</td></tr>
+    <tr><td>MA5 / MA30</td><td class="num neg">-8.7%</td></tr>
+    <tr><td>MA10 / MA30</td><td class="num neg">-2.5%</td></tr>
+    <tr><td>MA20 / MA60</td><td class="num neg">-4.8%</td></tr>
+    <tr><td>MA5 / MA60</td><td class="num pos">+3.6%</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="no">4</span>手续费不是小钱</h2>
+  <p>按每次调仓 0.025% 收费算，70 次调仓吃掉 1.6% 的收益。交易越频繁，手续费咬得越狠——这是“多动症”策略的第一笔账。</p>
+  <img src="fee.png" alt="手续费对净值的影响">
+  <p class="cap">扣费前后净值对比：不扣费 -8.9%，扣费后 -10.4%。</p>
+</section>
+
+<section>
+  <h2><span class="no">5</span>样本外检验：+9.1% 是运气吗</h2>
+  <p>拿 2023–2024 年选参数，再到 2025–2026 年验证。样本内冠军 MA5/MA60（+2.1%）样本外只剩 +1.5%；而 MA10/MA20 样本内 -3.2%、样本外 +12.7%，全程 +9.1% 几乎全是后半段趋势市撑起来的。</p>
+  <table>
+    <tr><th>参数组合</th><th class="num">样本内 2023–2024</th><th class="num">样本外 2025–2026</th></tr>
+    <tr><td>MA5 / MA10</td><td class="num neg">-9.3%</td><td class="num neg">-3.4%</td></tr>
+    <tr><td>MA5 / MA20</td><td class="num neg">-9.0%</td><td class="num pos">+0.2%</td></tr>
+    <tr><td>MA10 / MA20</td><td class="num neg">-3.2%</td><td class="num pos">+12.7%</td></tr>
+    <tr><td>MA5 / MA30</td><td class="num neg">-8.8%</td><td class="num pos">+0.2%</td></tr>
+    <tr><td>MA10 / MA30</td><td class="num neg">-5.1%</td><td class="num pos">+2.6%</td></tr>
+    <tr><td>MA20 / MA60</td><td class="num neg">-6.0%</td><td class="num pos">+1.2%</td></tr>
+    <tr><td>MA5 / MA60 ★样本内最优</td><td class="num pos">+2.1%</td><td class="num pos">+1.5%</td></tr>
+    <tr><td>买入持有</td><td class="num pos">+1.2%</td><td class="num neg">-0.9%</td></tr>
+  </table>
+</section>
+
+<div class="lesson">
+  <h2>💡 这一课的结论</h2>
+  <ul>
+    <li><b>+9.1% 不是本事，是运气 + 趋势市。</b>样本内挑出来的冠军，样本外不灵，就是过拟合。</li>
+    <li><b>永远别只信一个回测数字。</b>先分段验证，再问“为什么”——这段行情是不是恰好适合这条规则。</li>
+    <li><b>双均线本身没跑赢指数。</b>但它教会了全套流程：拿数据、定规则、算收益、扣费用、扫参数、做样本外检验。</li>
+  </ul>
+</div>
+
+<section>
+  <h2><span class="no">6</span>起步六步 · 进度</h2>
+  <ol class="steps">
+    <li class="done">股票基础：A股 T+1、涨跌停、手续费、K线、均线</li>
+    <li class="done">装好 Python + pandas + numpy + matplotlib + AkShare，拉到一支指数的历史数据</li>
+    <li class="done">手写双均线回测，算出收益、最大回撤、胜率</li>
+    <li class="done">亲手踩三个坑：过拟合、手续费、前视偏差</li>
+    <li class="done">样本外检验：2023–2024 定参，2025–2026 验证</li>
+    <li>下一步（待选）：换个股试试 · 动量因子 · 交易日志 · 组合回测</li>
+  </ol>
+  <p style="margin-top:12px;">
+    <span class="tag">Kaggle 笔记本 v1</span>
+    <a href="https://www.kaggle.com/code/lawlietlnight/notebook443aa99602">notebook443aa99602</a><br>
+    <span class="tag">Kaggle 笔记本 v2（含样本外）</span>
+    <a href="https://www.kaggle.com/code/lawlietlnight/notebook4d4fc0c082/edit">notebook4d4fc0c082</a>
+  </p>
+</section>
+
+<footer>
+  菲尔的量化模拟盘 · 数据截至 2026-12-28 · 模拟练手，不投真钱，不构成投资建议
+</footer>
+
+</div>
+</body>
+</html>
